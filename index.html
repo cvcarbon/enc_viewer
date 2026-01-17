@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NTM Viewer - NOAA Marine Chart Updates</title>
+
+    <!-- ArcGIS JS API -->
+    <link rel="stylesheet" href="https://js.arcgis.com/4.28/esri/themes/dark/main.css">
+    <script src="https://js.arcgis.com/4.28/"></script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar Panel -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h1>NTM Viewer</h1>
+                <p class="subtitle">Notice to Mariners Updates</p>
+            </div>
+
+            <!-- Basemap Toggle -->
+            <section class="filter-section">
+                <h2 class="section-title">
+                    <span class="icon">🗺️</span>
+                    Basemap
+                </h2>
+                <div class="basemap-toggle">
+                    <button class="basemap-btn" data-basemap="noaa-enc" id="btn-noaa">
+                        NOAA Charts
+                    </button>
+                    <button class="basemap-btn active" data-basemap="hybrid" id="btn-hybrid">
+                        Satellite
+                    </button>
+                </div>
+            </section>
+
+            <!-- Layer Toggles -->
+            <section class="filter-section">
+                <h2 class="section-title">
+                    <span class="icon">📍</span>
+                    Layers
+                </h2>
+                <div class="layer-toggles">
+                    <label class="toggle-item">
+                        <input type="checkbox" id="toggle-aoi" checked>
+                        <span class="toggle-slider"></span>
+                        <span class="toggle-label">Product AOI</span>
+                    </label>
+                    <label class="toggle-item">
+                        <input type="checkbox" id="toggle-critical" checked>
+                        <span class="toggle-slider"></span>
+                        <span class="toggle-label">Critical Updates</span>
+                    </label>
+                </div>
+            </section>
+
+            <!-- Date Range Filter -->
+            <section class="filter-section">
+                <h2 class="section-title">
+                    <span class="icon">📅</span>
+                    Date Range
+                </h2>
+                <div class="date-filter">
+                    <div class="date-input-group">
+                        <label for="date-from">From</label>
+                        <input type="date" id="date-from">
+                    </div>
+                    <div class="date-input-group">
+                        <label for="date-to">To</label>
+                        <input type="date" id="date-to">
+                    </div>
+                </div>
+            </section>
+
+            <!-- Information Code Filter -->
+            <section class="filter-section">
+                <h2 class="section-title">
+                    <span class="icon">📋</span>
+                    Information Code
+                    <button class="select-all-btn" data-target="info-code">All</button>
+                </h2>
+                <div class="checkbox-list" id="info-code-list">
+                    <p class="loading-text">Loading codes...</p>
+                </div>
+            </section>
+
+            <!-- Action Taken Filter -->
+            <section class="filter-section">
+                <h2 class="section-title">
+                    <span class="icon">⚡</span>
+                    Action Taken
+                    <button class="select-all-btn" data-target="action-taken">All</button>
+                </h2>
+                <div class="checkbox-list" id="action-taken-list">
+                    <label class="checkbox-item">
+                        <input type="checkbox" value="Add" checked>
+                        <span class="checkbox-marker" style="--marker-color: #22c55e;"></span>
+                        <span>Add</span>
+                    </label>
+                    <label class="checkbox-item">
+                        <input type="checkbox" value="Change" checked>
+                        <span class="checkbox-marker" style="--marker-color: #3b82f6;"></span>
+                        <span>Change</span>
+                    </label>
+                    <label class="checkbox-item">
+                        <input type="checkbox" value="Delete" checked>
+                        <span class="checkbox-marker" style="--marker-color: #ef4444;"></span>
+                        <span>Delete</span>
+                    </label>
+                    <label class="checkbox-item">
+                        <input type="checkbox" value="Relocate" checked>
+                        <span class="checkbox-marker" style="--marker-color: #f97316;"></span>
+                        <span>Relocate</span>
+                    </label>
+                    <label class="checkbox-item">
+                        <input type="checkbox" value="Revise" checked>
+                        <span class="checkbox-marker" style="--marker-color: #a855f7;"></span>
+                        <span>Revise</span>
+                    </label>
+                    <label class="checkbox-item">
+                        <input type="checkbox" value="Revise & Relocate" checked>
+                        <span class="checkbox-marker" style="--marker-color: #ec4899;"></span>
+                        <span>Revise & Relocate</span>
+                    </label>
+                    <label class="checkbox-item">
+                        <input type="checkbox" value="Substitute" checked>
+                        <span class="checkbox-marker" style="--marker-color: #14b8a6;"></span>
+                        <span>Substitute</span>
+                    </label>
+                </div>
+            </section>
+
+            <!-- Apply Button -->
+            <div class="apply-section">
+                <button class="apply-btn" id="apply-filters">
+                    Apply Filters
+                </button>
+                <button class="reset-btn" id="reset-filters">
+                    Reset
+                </button>
+            </div>
+
+            <!-- Feature Count -->
+            <div class="feature-count" id="feature-count">
+                <span id="aoi-count">0</span> AOI features |
+                <span id="critical-count">0</span> Critical updates
+            </div>
+        </aside>
+
+        <!-- Toggle Sidebar Button -->
+        <button class="sidebar-toggle" id="sidebar-toggle">
+            <span>☰</span>
+        </button>
+
+        <!-- Map Container -->
+        <main class="map-container">
+            <div id="viewDiv"></div>
+
+            <!-- Loading Overlay -->
+            <div class="loading-overlay" id="loading-overlay">
+                <div class="loading-spinner"></div>
+                <p>Loading features...</p>
+            </div>
+        </main>
+    </div>
+
+    <!-- Application Scripts -->
+    <script src="js/config.js"></script>
+    <script src="js/app.js"></script>
+</body>
+
+</html>
